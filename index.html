@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Recetario - Cocina Fácil</title>
+  <meta name="description" content="Recetario con recetas fáciles, búsqueda, filtros y modo impresión." />
+  <!-- JSON-LD (estructura básica para SEO) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "Recetario - Cocina Fácil",
+    "description": "Colección de recetas con instrucciones, ingredientes y tiempo de preparación."
+  }
+  </script>
+
+  <style>
+    :root{
+      --bg:#faf8f6;
+      --card:#ffffff;
+      --accent:#d35400;
+      --muted:#6b6b6b;
+      --glass: rgba(255,255,255,0.6);
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      color-scheme: light;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: linear-gradient(180deg, #fff 0%, #f6f3f0 100%);
+      background-color:var(--bg);
+      color:#222;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      line-height:1.4;
+      padding:24px;
+    }
+
+    header{
+      display:flex;
+      gap:16px;
+      align-items:center;
+      justify-content:space-between;
+      max-width:1200px;
+      margin:0 auto 20px;
+    }
+    .brand{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+    .logo{
+      width:56px;
+      height:56px;
+      border-radius:10px;
+      background: linear-gradient(135deg, #ffb86b, #d35400);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:#fff;
+      font-weight:700;
+      font-size:20px;
+      box-shadow:0 6px 18px rgba(211,84,0,0.14);
+    }
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:14px}
+
+    .controls{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .search{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      background:var(--card);
+      padding:8px 12px;
+      border-radius:10px;
+      box-shadow:0 4px 12px rgba(0,0,0,0.04);
+      min-width:240px;
+    }
+    .search input{
+      border:0;
+      outline:0;
+      font-size:14px;
+      background:transparent;
+      width:220px;
+    }
+    .filter{
+      background:transparent;
+      border:1px solid rgba(0,0,0,0.06);
+      padding:8px 10px;
+      border-radius:8px;
+      cursor:pointer;
+    }
+
+    main{
+      max-width:1200px;
+      margin:20px auto 80px;
+    }
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+      gap:18px;
+    }
+    .card{
+      background:var(--card);
+      border-radius:12px;
+      overflow:hidden;
+      box-shadow:0 10px 30px rgba(17,17,17,0.06);
+      display:flex;
+      flex-direction:column;
+      transition:transform .18s ease, box-shadow .18s ease;
+    }
+    .card:hover{ transform:translateY(-6px); box-shadow:0 18px 36px rgba(17,17,17,0.09); }
+    .card img{ width:100%; height:160px; object-fit:cover; display:block; }
+    .card .body{ padding:14px; display:flex; flex-direction:column; gap:8px; flex:1; }
+    .meta{ display:flex; gap:8px; align-items:center; font-size:13px; color:var(--muted); }
+    .title{ font-weight:700; font-size:16px; margin:0; }
+    .excerpt{ font-size:14px; color:var(--muted); margin:0; }
+    .actions{ display:flex; gap:8px; margin-top:auto; }
+    button{
+      border:0;
+      padding:8px 12px;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:600;
+    }
+    .btn-primary{ background:var(--accent); color:#fff; }
+    .btn-ghost{ background:transparent; border:1px solid rgba(0,0,0,0.06); color:#222; }
+
+    .topbar-filters{ display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 20px; }
+    .chip{
+      padding:8px 12px;
+      border-radius:999px;
+      background:var(--card);
+      border:1px solid rgba(0,0,0,0.04);
+      cursor:pointer;
+      font-size:13px;
+    }
+    .chip.active{ background:linear-gradient(90deg,#ffd6b3,#ffb86b); color:#4a2300; border:0; }
+
+    /* Modal */
+    .modal-backdrop{
+      position:fixed;
+      inset:0;
+      background:rgba(0,0,0,0.45);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      z-index:60;
+    }
+    .modal{
+      background:var(--card);
+      width:100%;
+      max-width:900px;
+      border-radius:12px;
+      overflow:auto;
+      max-height:90vh;
+      box-shadow:0 30px 60px rgba(0,0,0,0.35);
+    }
+    .modal .modal-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding:14px 18px;
+      border-bottom:1px solid rgba(0,0,0,0.04);
+    }
+    .modal .modal-body{ padding:18px; display:grid; gap:14px; grid-template-columns: 1fr 320px; }
+    .modal img{ width:100%; height:250px; object-fit:cover; border-radius:8px; }
+    .ingredients{ background:var(--glass); padding:12px; border-radius:10px; }
+    .steps{ font-size:14px; }
+    .close-btn{ background:transparent; border:0; font-size:18px; cursor:pointer; padding:8px; }
+
+    /* Responsive */
+    @media (max-width:880px){
+      .modal .modal-body{ grid-template-columns: 1fr; }
+      .search input{ width:120px; }
+    }
+
+    footer{
+      max-width:1200px;
+      margin:40px auto 0;
+      color:var(--muted);
+      font-size:13px;
+      text-align:center;
+    }
+
+    /* Print styles */
+    @media print{
+      body{ padding:0; background:#fff; }
+      header, footer, .controls, .chip, .search, .actions { display:none !important; }
+      .card{ box-shadow:none; border-radius:0; }
+    }
+
+    /* small helper */
+    .fav { font-size:18px; background:transparent; border:0; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">RC</div>
+      <div>
+        <h1>Recetario — Cocina Fácil</h1>
+        <p class="lead">Recetas rápidas, claras y probadas. Guarda tus favoritas.</p>
+      </div>
+    </div>
+
+    <div class="controls" role="region" aria-label="Controles de búsqueda y filtros">
+      <div class="search" role="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="#6b6b6b" d="M21 20l-5.6-5.6a7 7 0 10-1.4 1.4L20 21zM10 16a6 6 0 110-12 6 6 0 010 12z"/></svg>
+        <input id="search" type="search" placeholder="Buscar receta, ingrediente..." aria-label="Buscar recetas">
+      </div>
+
+      <div class="filter" id="show-favorites" title="Mostrar favoritas">Favoritas ❤️</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="topbar-filters" id="filters" role="list" aria-label="Filtros de categorías">
+      <button class="chip active" data-cat="todas">Todas</button>
+      <button class="chip" data-cat="desayuno">Desayuno</button>
+      <button class="chip" data-cat="comida">Comida</button>
+      <button class="chip" data-cat="postre">Postre</button>
+      <button class="chip" data-cat="vegano">Vegano</button>
+      <button class="chip" data-cat="rapido">Rápido</button>
+    </div>
+
+    <section class="grid" id="recipes" aria-live="polite">
+      <!-- Las tarjetas se inyectan por JS -->
+    </section>
+  </main>
+
+  <!-- Modal de receta -->
+  <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <article class="modal" role="article" aria-label="Detalle de la receta">
+      <div class="modal-header">
+        <div>
+          <strong id="modal-title">Título receta</strong>
+          <div class="meta" id="modal-meta"> <span id="modal-time"></span> • <span id="modal-difficulty"></span></div>
+        </div>
+        <div>
+          <button class="close-btn" id="print-btn" title="Imprimir receta">🖨️</button>
+          <button class="close-btn" id="modal-close" aria-label="Cerrar">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div>
+          <img id="modal-image" alt="Imagen de la receta">
+          <h3>Instrucciones</h3>
+          <ol class="steps" id="modal-steps"></ol>
+        </div>
+        <aside>
+          <div class="ingredients" id="modal-ingredients" aria-label="Ingredientes">
+            <h4>Ingredientes</h4>
+            <ul id="modal-ingredients-list"></ul>
+            <div style="margin-top:12px; display:flex; gap:8px;">
+              <button class="btn-primary" id="save-fav">Agregar a favoritas</button>
+              <button class="btn-ghost" id="close-aside">Cerrar</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </article>
+  </div>
+
+  <footer>
+    Hecho con ♥ — Guarda recetas en tu navegador. (Demo sin servidor)
+  </footer>
+
+  <script>
+    // Datos de ejemplo (puedes añadir más)
+    const RECIPES = [
+      {
+        id: "r1",
+        title: "Tostada francesa con frutos rojos",
+        category: ["desayuno","rapido"],
+        time: "15 min",
+        difficulty: "Fácil",
+        excerpt: "Tostadas esponjosas con canela, miel y mezcla de frutos rojos.",
+        image: "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=0f3d1e9b8f5c3f0f0b4a9a3f3c3b2f1a",
+        ingredients: [
+          "2 rebanadas de pan brioche",
+          "1 huevo",
+          "60 ml de leche",
+          "1 cucharadita de canela",
+          "Frutos rojos al gusto",
+          "Miel para servir"
+        ],
+        steps: [
+          "Batir el huevo con la leche y la canela.",
+          "Sumerge las rebanadas por ambos lados y cocina en sartén con mantequilla 2-3 min por lado.",
+          "Sirve con frutos rojos y miel al gusto."
+        ]
+      },
+      {
+        id: "r2",
+        title: "Tacos de pollo al chipotle",
+        category: ["comida","rapido"],
+        time: "25 min",
+        difficulty: "Media",
+        excerpt: "Tacos sabrosos con pollo deshebrado y salsa cremosa de chipotle.",
+        image: "https://images.unsplash.com/photo-1604908177522-6dc9d4b7e4a7?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=63d0c2f9b4aedf0b0f9c1d3a2b1f3e4a",
+        ingredients: [
+          "500 g pechuga de pollo cocida y deshebrada",
+          "3 cucharadas de crema",
+          "1 o 2 chiles chipotle en adobo (al gusto)",
+          "Tortillas de maíz",
+          "Cebolla y cilantro picado"
+        ],
+        steps: [
+          "Licúa la crema con chipotle hasta obtener una salsa homogénea.",
+          "Mezcla el pollo con la salsa y calienta 5 minutos.",
+          "Sirve en tortillas con cebolla y cilantro."
+        ]
+      },
+      {
+        id: "r3",
+        title: "Brownie vegano de chocolate",
+        category: ["postre","vegano"],
+        time: "40 min",
+        difficulty: "Media",
+        excerpt: "Brownie húmedo y denso sin ingredientes de origen animal.",
+        image: "https://images.unsplash.com/photo-1589710753886-4d4b77c3a5da?q=80&w=1200&auto=format&fit=crop&ixlib=rb-4.0.3&s=b6c3a0c3be2f9a0b4b2c3f1d6e4c9a1b",
+        ingredients: [
+          "200 g chocolate oscuro vegano",
+          "150 g harina de trigo",
+          "100 g azúcar morena",
+          "80 ml aceite de coco",
+          "200 ml leche vegetal",
+          "1 cucharadita de polvo de hornear"
+        ],
+        steps: [
+          "Derretir el chocolate con el aceite de coco a baño maría.",
+          "Mezclar los ingredientes secos, añadir la leche vegetal y el chocolate derretido.",
+          "Hornear 25-30 minutos a 180°C."
+        ]
+      }
+    ];
+
+    // Elementos
+    const recipesEl = document.getElementById('recipes');
+    const searchInput = document.getElementById('search');
+    const filtersEl = document.getElementById('filters');
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalImage = document.getElementById('modal-image');
+    const modalTime = document.getElementById('modal-time');
+    const modalDifficulty = document.getElementById('modal-difficulty');
+    const modalIngredientsList = document.getElementById('modal-ingredients-list');
+    const modalSteps = document.getElementById('modal-steps');
+    const saveFavBtn = document.getElementById('save-fav');
+    const showFavoritesBtn = document.getElementById('show-favorites');
+    const printBtn = document.getElementById('print-btn');
+    const modalCloseBtn = document.getElementById('modal-close');
+
+    // Estado
+    let activeCategory = 'todas';
+    let showFavoritesOnly = false;
+    let favorites = new Set(JSON.parse(localStorage.getItem('favRecipes') || '[]'));
+
+    function saveFavorites(){
+      localStorage.setItem('favRecipes', JSON.stringify(Array.from(favorites)));
+    }
+
+    // Renderiza tarjetas filtradas
+    function renderRecipes() {
+      const q = searchInput.value.trim().toLowerCase();
+      recipesEl.innerHTML = '';
+      const filtered = RECIPES.filter(r => {
+        if (showFavoritesOnly && !favorites.has(r.id)) return false;
+        if (activeCategory !== 'todas' && !r.category.includes(activeCategory)) return false;
+        if (!q) return true;
+        // busca en título, ingredientes y excerpt
+        const haystack = (r.title + ' ' + r.excerpt + ' ' + r.ingredients.join(' ')).toLowerCase();
+        return haystack.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        recipesEl.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:var(--muted); padding:36px;">No se encontraron recetas.</div>';
+        return;
+      }
+
+      for (const r of filtered) {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <img src="${r.image}" alt="${r.title}">
+          <div class="body">
+            <div style="display:flex;justify-content:space-between;gap:12px;align-items:start">
+              <div>
+                <h3 class="title">${r.title}</h3>
+                <div class="meta">${r.time} • ${r.difficulty || '—'}</div>
+              </div>
+              <div style="text-align:right">
+                <button class="fav" aria-pressed="${favorites.has(r.id)}" data-id="${r.id}" title="Agregar a favoritas">
+                  ${favorites.has(r.id) ? '💖' : '🤍'}
+                </button>
+              </div>
+            </div>
+            <p class="excerpt">${r.excerpt}</p>
+            <div class="actions">
+              <button class="btn-primary" data-id="${r.id}" aria-label="Ver receta">Ver receta</button>
+              <button class="btn-ghost" data-copy="${r.id}" aria-label="Copiar ingredientes">Copiar ingredientes</button>
+            </div>
+          </div>
+        `;
+        // eventos
+        const viewBtn = card.querySelector('.btn-primary');
+        viewBtn.addEventListener('click', () => openModal(r.id));
+        const favBtn = card.querySelector('.fav');
+        favBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleFav(r.id);
+          renderRecipes();
+        });
+        const copyBtn = card.querySelector('[data-copy]');
+        copyBtn.addEventListener('click', () => copyIngredients(r.id));
+
+        recipesEl.appendChild(card);
+      }
+    }
+
+    function toggleFav(id){
+      if (favorites.has(id)) favorites.delete(id);
+      else favorites.add(id);
+      saveFavorites();
+    }
+
+    function copyIngredients(id){
+      const recipe = RECIPES.find(r => r.id === id);
+      if(!recipe) return;
+      const text = recipe.ingredients.map(i => '• ' + i).join('\\n');
+      navigator.clipboard?.writeText(text).then(() => {
+        alert('Ingredientes copiados al portapapeles.');
+      }).catch(()=> {
+        alert('No se pudo copiar automáticamente. Selecciona y copia manualmente:\\n\\n' + text);
+      });
+    }
+
+    // Modal
+    function openModal(id){
+      const r = RECIPES.find(x => x.id === id);
+      if(!r) return;
+      modalTitle.textContent = r.title;
+      modalImage.src = r.image;
+      modalImage.alt = r.title;
+      modalTime.textContent = r.time;
+      modalDifficulty.textContent = r.difficulty || '—';
+      modalIngredientsList.innerHTML = r.ingredients.map(i => `<li>${i}</li>`).join('');
+      modalSteps.innerHTML = r.steps.map(s => `<li>${s}</li>`).join('');
+      saveFavBtn.dataset.id = r.id;
+      saveFavBtn.textContent = favorites.has(r.id) ? 'Quitar de favoritas' : 'Agregar a favoritas';
+      modal.style.display = 'flex';
+      modal.setAttribute('aria-hidden', 'false');
+    }
+    function closeModal(){
+      modal.style.display = 'none';
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    // Eventos UI
+    searchInput.addEventListener('input', () => renderRecipes());
+    filtersEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.chip');
+      if(!btn) return;
+      Array.from(filtersEl.querySelectorAll('.chip')).forEach(c=>c.classList.remove('active'));
+      btn.classList.add('active');
+      activeCategory = btn.dataset.cat;
+      renderRecipes();
+    });
+
+    showFavoritesBtn.addEventListener('click', () => {
+      showFavoritesOnly = !showFavoritesOnly;
+      showFavoritesBtn.classList.toggle('active', showFavoritesOnly);
+      showFavoritesBtn.textContent = showFavoritesOnly ? 'Todas ❤️' : 'Favoritas ❤️';
+      renderRecipes();
+    });
+
+    // Modal buttons
+    saveFavBtn.addEventListener('click', () => {
+      const id = saveFavBtn.dataset.id;
+      toggleFav(id);
+      saveFavBtn.textContent = favorites.has(id) ? 'Quitar de favoritas' : 'Agregar a favoritas';
+      renderRecipes();
+    });
+    document.getElementById('close-aside').addEventListener('click', closeModal);
+    modalCloseBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    // Imprimir (solo la sección de receta)
+    printBtn.addEventListener('click', () => {
+      // abrir una nueva ventana con contenido simplificado para imprimir
+      const content = document.querySelector('.modal .modal-body').innerHTML;
+      const title = modalTitle.textContent;
+      const win = window.open('', '_blank', 'noopener');
+      win.document.write(`
+        <html><head><title>${title}</title>
+          <meta charset="utf-8">
+          <style>
+            body{font-family:Arial,Helvetica,sans-serif;padding:20px;color:#222}
+            img{max-width:100%;height:auto;border-radius:6px}
+            h1{font-size:20px}
+            ul,ol{font-size:15px}
+          </style>
+        </head><body>
+        <h1>${title}</h1>
+        ${content}
+        <script>window.onload=()=>{window.print();window.onafterprint=()=>window.close();}</script>
+        </body></html>
+      `);
+      win.document.close();
+    });
+
+    // Inicializa
+    renderRecipes();
+
+    // Tecla ESC para cerrar modal
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.style.display === 'flex') closeModal();
+    });
+
+    // Mejora accesibilidad: focus trap ligera (opcional/simple)
+    modal.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        const focusable = modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) { last.focus(); e.preventDefault(); }
+        else if (!e.shiftKey && document.activeElement === last) { first.focus(); e.preventDefault(); }
+      }
+    });
+  </script>
+</body>
+</html>
